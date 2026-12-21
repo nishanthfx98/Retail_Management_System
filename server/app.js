@@ -24,17 +24,31 @@ const allowedOrigins = env.clientUrl
   .map((o) => o.trim().replace(/\/+$/, ''))
   .filter(Boolean);
 
+function isOriginAllowed(origin) {
+  if (!origin || env.nodeEnv === 'development') return true;
+  const normalized = origin.replace(/\/+$/, '');
+  return allowedOrigins.some((pattern) => {
+    if (pattern === '*') return true;
+    if (pattern.includes('*')) {
+      const escaped = pattern.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*');
+      return new RegExp(`^${escaped}$`).test(normalized);
+    }
+    return pattern === normalized;
+  });
+}
+
 app.use(helmet());
 app.use(
   cors({
     origin(origin, callback) {
-      const normalizedOrigin = origin ? origin.replace(/\/+$/, '') : '';
-      if (!origin || allowedOrigins.includes(normalizedOrigin) || env.nodeEnv === 'development') {
+      if (isOriginAllowed(origin)) {
         return callback(null, true);
       }
-      return callback(new Error('Not allowed by CORS'));
+      return callback(new Error(`CORS blocked for origin: ${origin}`));
     },
     credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
   })
 );
 app.use(express.json({ limit: '1mb' }));
