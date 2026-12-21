@@ -1,3 +1,4 @@
+
 import path from 'path'
 import { fileURLToPath } from 'url'
 import tailwindcss from '@tailwindcss/vite'
@@ -21,5 +22,10 @@ export default defineConfig({
         changeOrigin: true,
       },
     },
+  },
+  preview: {
+    allowedHosts: [
+      'retail-management-system-kl8v.onrender.com',
+    ],
   },
 })
